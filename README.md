@@ -260,7 +260,8 @@ planning/              the Excel planning model, the board pack, and the scripts
 eval/                  golden set, dev set, runner, results
 tests/                 pytest suite
 docs_assets/           README screenshots
-.github/workflows/     keep_awake.yml: opens the demo every hour so it doesn't go to sleep
+.github/workflows/     tests.yml: the test suite on every push and once a week;
+                       keep_awake.yml: opens the demo every hour so it doesn't go to sleep
 ```
 
 ## Build notes

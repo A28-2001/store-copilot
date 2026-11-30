@@ -1,0 +1,33 @@
+name: tests
+
+# Runs the test suite on every push and pull request, and once a week, so a
+# package release that breaks something shows up here first. No API key is
+# needed: the language-model path uses a fake model. 3.11 is the version this
+# was built on; 3.14 is the one Streamlit picked for the live demo.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - run: pytest
