@@ -10,8 +10,8 @@ import os
 
 from copilot.config import ROOT
 
-# The build spec named llama-3.3-70b-versatile / llama-3.1-8b-instant; Groq retired both in 2026
-# (they now return 404 model_not_found), so the same strong + fast pairing uses gpt-oss.
+# The build spec named llama-3.3-70b-versatile / llama-3.1-8b-instant; Groq stopped serving both to free
+# and developer accounts on August 16, 2026 (404 model_not_found), so the same strong + fast pairing uses gpt-oss.
 PRIMARY_MODEL = os.environ.get("COPILOT_PRIMARY_MODEL", "openai/gpt-oss-120b")
 FALLBACK_MODEL = os.environ.get("COPILOT_FALLBACK_MODEL", "openai/gpt-oss-20b")
 

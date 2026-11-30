@@ -266,10 +266,12 @@ docs_assets/           README screenshots
 
 ## Build notes
 
-- The spec named `llama-3.3-70b-versatile` with an `llama-3.1-8b-instant` fallback. Groq retired both in 2026 (they return `404 model_not_found`), so it's `openai/gpt-oss-120b` with an `openai/gpt-oss-20b` fallback. Both can be overridden with the `COPILOT_PRIMARY_MODEL` and `COPILOT_FALLBACK_MODEL` env vars.
+- The spec named `llama-3.3-70b-versatile` with an `llama-3.1-8b-instant` fallback. Groq stopped serving both to free and developer accounts on August 16, 2026 (they return `404 model_not_found`), so it's `openai/gpt-oss-120b` with an `openai/gpt-oss-20b` fallback. Both can be overridden with the `COPILOT_PRIMARY_MODEL` and `COPILOT_FALLBACK_MODEL` env vars.
 - Missing indexes turn 0.1 s queries into timeouts. A late one (`sku_map(store_id, master_sku_id)`) cut the slowest check query from about 180 ms to about 50 ms.
 - The chart palette was checked with a colorblind-safety validator. The first earthy palette failed (sage next to terracotta is nearly identical for red-green colorblind viewers), so the stores use green, blue and ochre, and terracotta is kept for warnings.
 
 ---
+
+MIT licensed, see [LICENSE](LICENSE). The data is made up.
 
 Built by [Aakash Mehta](https://mehtaakash.com) · [LinkedIn](https://www.linkedin.com/in/aakash-mehta28) · [GitHub](https://github.com/A28-2001)
