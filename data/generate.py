@@ -225,7 +225,7 @@ def draw_velocities(cfg: dict, skus: pd.DataFrame, dates: pd.DatetimeIndex, rng:
     base = skus["category"].map({c["name"]: c["base_velocity"] for c in cfg["categories"]}).to_numpy()
     raw = base * VELOCITY_SCALE * rng.lognormal(0.0, VELOCITY_SIGMA, size=len(skus))
     price = skus["unit_price"].to_numpy()
-    day_factor = DOW_FACTOR[dates.dayofweek] * np.linspace(TREND_START, TREND_END, len(dates))
+    day_factor = DOW_FACTOR[dates.day_of_week] * np.linspace(TREND_START, TREND_END, len(dates))
     target = cfg["flagship_revenue_per_day"]
     k = 1.0
     for _ in range(6):  # a few fixed-point steps: the cap shifts expected revenue slightly
@@ -339,7 +339,7 @@ def store_day_factors(store: dict, dates: pd.DatetimeIndex, rng: np.random.Gener
     ramp = np.where(days_open < 0, 0.0, RAMP_START + (1 - RAMP_START) * np.minimum(days_open, RAMP_DAYS) / RAMP_DAYS)
     trend = np.linspace(TREND_START, TREND_END, len(dates))
     noise = rng.lognormal(0.0, 0.06, size=len(dates))
-    return store["size_factor"] * DOW_FACTOR[dates.dayofweek] * trend * ramp * noise
+    return store["size_factor"] * DOW_FACTOR[dates.day_of_week] * trend * ramp * noise
 
 
 def choose_assortment(store: dict, vel: np.ndarray, rng: np.random.Generator) -> np.ndarray:
