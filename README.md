@@ -4,7 +4,7 @@
 
 **[▶ Open the live demo](https://store-copilot-demo.streamlit.app/)** &nbsp;·&nbsp; [Planning model (Excel)](https://github.com/A28-2001/store-copilot/raw/main/planning/store_planning_model.xlsx) &nbsp;·&nbsp; [2-minute tour](#a-2-minute-tour) &nbsp;·&nbsp; [Skills](#skills-this-project-demonstrates) &nbsp;·&nbsp; [Run it locally](#run-it-locally)
 
-![Overview: verified KPI tiles and a "what needs attention" brief](docs_assets/overview.png)
+![Start: one real answer printed like a receipt, with the second query's total under it and a Verified stamp](docs_assets/start.png)
 
 <sub>All data is synthetic. An application project modelled on a multi-store clean-label grocer; not affiliated with any company. Policy documents are illustrative.</sub>
 
@@ -21,7 +21,7 @@
 |---|---|
 | POS master data: SKUs, costs, prices, vendor records | [Master data audit](#master-data-the-analysts-weekly-audit): 9 checks, each tied to a written rule |
 | Keeping the POS and a mobile app catalog in sync | The "POS vs app catalog" check |
-| Executive reporting that leads to a decision | Overview: verified KPIs and a "What needs attention" brief; a [3-slide board pack](#board-pack) built from the data |
+| Executive reporting that leads to a decision | Dashboard: verified KPIs and a "What needs attention" brief; a [3-slide board pack](#board-pack) built from the data |
 | Excel financial modeling | [Planning model](#planning-model-excel): new store payback, a 13-week cash forecast, inventory, pricing tests, Base / Upside / Downside |
 | SQL | 16 question queries, each with one or more independent check queries ([`templates.py`](copilot/templates.py)) |
 | Python and APIs | Data generator, engine, Groq API, 61 automated tests |
@@ -32,15 +32,16 @@
 
 ## A 2-minute tour
 
-1. Open the [live demo](https://store-copilot-demo.streamlit.app/). The **Story** tab walks through one month in four chapters: scroll, and the chart changes with the text. Its links open the tools behind each claim.
-2. On the **Overview**, click any card under **What needs attention**. It opens the full answer, with the data, the SQL and the checks behind it.
-3. Open the **Master data** tab for the 9-check audit.
-4. In **Ask the Copilot**, press **Item setup rules** for an answer quoted from a policy, with its citation.
-5. In the sidebar, switch to **Store manager** and type "How did the flagship do?". It refuses: that store is outside your access.
-6. In **How it works**, press **Try to break it** to see which safety layer stops each attack.
-7. Download the **planning model** from the sidebar and switch the scenario on its Summary tab to Downside.
+1. Open the [live demo](https://store-copilot-demo.streamlit.app/). **Start** shows one real answer printed like a receipt: the second query's total sits under the first, with a Verified stamp.
+2. In **Ask**, press **Item setup rules** for an answer quoted from a policy, with its citation, or type your own question.
+3. On the **Dashboard**, click any card under **What needs attention**. It opens the full answer, with the data, the SQL and the checks behind it.
+4. Open **Data checks** for the 9-check master data audit.
+5. **The month** walks through one month in four chapters: scroll, and the chart changes with the text.
+6. In **How it works**, pick an attack under **Try to break it** and see which safety layer stops it.
+7. Open the side panel (» at the top left), switch to **Store manager** and ask "How did the flagship do?". It refuses: that store is outside your access.
+8. At the end of **The month**, download the **planning model** and switch the scenario on its Summary tab to Downside.
 
-![The Story tab: one month told in four chapters, with parallax and a chart that changes as you scroll](docs_assets/story.png)
+![The month: one month told in four chapters, with parallax and a chart that changes as you scroll](docs_assets/story.png)
 
 ## Examples
 
@@ -60,7 +61,7 @@ A store manager types a question. The Copilot decides whether it needs **numbers
 
 ## Master data, the analyst's weekly audit
 
-Most wrong numbers in a grocery business start as wrong master data: a cost that went up and nobody repriced, a price keyed at a tenth of its value, an item that went live without a cost, a POS code nobody mapped, an app catalog that drifted from the POS. The synthetic data has all of these on purpose, and the **Master data** tab (or "What needs fixing in master data?") runs the audit an analyst would run every Monday:
+Most wrong numbers in a grocery business start as wrong master data: a cost that went up and nobody repriced, a price keyed at a tenth of its value, an item that went live without a cost, a POS code nobody mapped, an app catalog that drifted from the POS. The synthetic data has all of these on purpose, and the **Data checks** tab (or "What needs fixing in master data?") runs the audit an analyst would run every Monday:
 
 | Check | Rule it enforces |
 |---|---|
@@ -73,7 +74,7 @@ Most wrong numbers in a grocery business start as wrong master data: a cost that
 | Selling in stores, missing from the app | List within 2 days of setup |
 | Fail item still in the app | Delist within 48 hours |
 
-![The Master data tab: nine checks, each with its count and the rule it enforces](docs_assets/master_data.png)
+![Data checks: nine checks, each with its count and the rule it enforces](docs_assets/master_data.png)
 
 Each check is a short SQL query in [`copilot/templates.py`](copilot/templates.py), the audit's total is verified by an independently written query, and the rules come from an illustrative [Item Setup and Master Data SOP](docs/item_setup_master_data_sop.md) the Copilot can also quote.
 
@@ -201,7 +202,7 @@ The data: 3 stores, 2,000 SKUs, 90 days, about 137K sales rows. It's seeded (`--
 How to read this honestly. Every mode was run twice, and **the second runs are optimistic**, because I fixed what the first runs exposed:
 - **Demo mode.** The first run's misses were whole classes of phrasing the keyword router didn't know ("When should…", "per day", "wasting"). I fixed the classes and checked the fixes on a separate [dev set](eval/dev.yaml) (11/12), but I had seen the golden misses. The one demo-mode silent error is instructive: "Plot revenue per day for each store" matched the revenue-by-store template, which verified perfectly. The checks confirm the math, not the reading of the question.
 - **LLM mode, run 1 → run 2.** The first run scored 4% on a strict exact-table grader, and reading its answers showed the grader was mostly at fault. It answered "how much did each store sell?" with exactly the right revenue but without the extra columns the template has. It found the same three below-target categories over 90 days instead of the templates' 30. The spec's 50-row cap made a 271-row list unmatchable. Before run 2, I wrote down the business conventions the templates silently assumed (default time windows, what "duplicate POS code" and "running low" mean) and lifted the row cap.
-- **Answer keys.** A template answers its own question, which isn't always the golden phrasing: "Fail items" is not "Fail and Review items". So each numbers question has an [answer key](eval/answer_keys.yaml): the facts a correct answer must contain, with declared alternatives for genuinely ambiguous wording ("this month" as the last 30 days or month to date). I read all six misses of run 2 by hand. Two were real errors, and both were caught: one returned nothing (not verified) and one tripped the verifier (checks disagree). The other four were valid readings the keys hadn't allowed, such as local-brand share of *all* sales (exactly as the schema defined it then; it now says product revenue, like the Overview tile) or "how many shoppers are members" answered as a count. I added those readings, marked "added after review", and both gradings are reported.
+- **Answer keys.** A template answers its own question, which isn't always the golden phrasing: "Fail items" is not "Fail and Review items". So each numbers question has an [answer key](eval/answer_keys.yaml): the facts a correct answer must contain, with declared alternatives for genuinely ambiguous wording ("this month" as the last 30 days or month to date). I read all six misses of run 2 by hand. Two were real errors, and both were caught: one returned nothing (not verified) and one tripped the verifier (checks disagree). The other four were valid readings the keys hadn't allowed, such as local-brand share of *all* sales (exactly as the schema defined it then; it now says product revenue, like the Dashboard tile) or "how many shoppers are members" answered as a count. I added those readings, marked "added after review", and both gradings are reported.
 - **Model mix.** Groq's free tier rate-limited the 120B model mid-run, so 56 of 121 calls in run 2 were answered by the gpt-oss-20b fallback. The numbers above are for that mix.
 - Retrieval misses are real BM25 limits, e.g. "marked down" never matches the word "markdown".
 - Every run, with every question and miss listed, is in [`eval/`](eval/).
@@ -225,14 +226,14 @@ The schema mirrors what a typical grocery POS can export: an item list (→ `sku
 pip install -r requirements.txt && streamlit run streamlit_app.py
 ```
 
-The database builds itself on first run (a few seconds), and again whenever the generator or `config/stores.yaml` changes. It runs in **demo mode** with no key. With a key, the suggestion buttons still answer instantly from the verified question library, and typed questions go to the LLM. For **LLM mode**, get a free key at [console.groq.com](https://console.groq.com) and paste it into the sidebar, or put `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml`. The app checks the key before switching modes.
+The database builds itself on first run (a few seconds), and again whenever the generator or `config/stores.yaml` changes. It runs in **demo mode** with no key. With a key, the suggestion buttons still answer instantly from the verified question library, and typed questions go to the LLM. For **LLM mode**, get a free key at [console.groq.com](https://console.groq.com) and paste it into the side panel (AI settings), or put `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml`. The app checks the key before switching modes.
 
 ```bash
 pytest                                  # 61 tests, no key needed (the LLM path uses a fake model)
 python eval/run_eval.py --mode demo     # the 40-question evaluation
 python data/generate.py --seed 7        # rebuild the synthetic database
 python planning/build_workbook.py       # rebuild the Excel model, then open and save it in Excel or LibreOffice
-                                        # so its results are stored (the Story tab reads them)
+                                        # so its results are stored (The month tab reads them)
 python planning/build_board_pack.py     # rebuild the board pack (.pptx)
 ```
 
@@ -251,10 +252,10 @@ copilot/verifier.py    independent checks + sanity rules, compare_frames
 copilot/rag.py         section chunking + BM25 BaseRetriever with version filter and relevance floor
 copilot/engine.py      the LangGraph: screen -> route -> numbers / documents / both / refuse
 copilot/llm.py         ChatGroq with fallback; key resolution and key check
-copilot/dashboard.py   the Overview tiles and the "What needs attention" brief
+copilot/dashboard.py   the Dashboard tiles and the "What needs attention" brief
 copilot/charts.py      Plotly charts
 copilot/figures.py     the month's headline numbers, worked out two ways (story and board pack)
-copilot/story.py       the Story tab: chapters, parallax, the pinned chart
+copilot/story.py       The month tab: chapters, parallax, the pinned chart
 streamlit_app.py       the app
 planning/              the Excel planning model, the board pack, and the scripts that build them
 eval/                  golden set, dev set, runner, results

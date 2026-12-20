@@ -33,6 +33,7 @@ class Check:
     name: str
     passed: bool | None  # None = could not run
     detail: str
+    values: tuple[float, float] | None = None  # (the answer's figure, the independent query's figure)
 
 
 @dataclass
@@ -179,7 +180,8 @@ def verify_template(db: StoreDB, check_sql: str, check_of: str, df: pd.DataFrame
             else:
                 ok = expected is not None and close(got, expected)
                 checks.append(Check(name, ok, f"answer {_describe(of)} = {got:,.2f}; independent query = "
-                                              f"{float(expected or 0):,.2f} (tolerance 0.5%)"))
+                                              f"{float(expected or 0):,.2f} (tolerance 0.5%)",
+                                    values=(got, float(expected)) if expected is not None else None))
         except (QueryError, KeyError, ValueError, TypeError, ZeroDivisionError) as err:
             checks.append(Check(name, None, f"The check query could not run: {err}"))
     checks += sanity_checks(df, truncated)

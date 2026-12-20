@@ -38,10 +38,11 @@ from copilot.llm import PRIMARY_MODEL, check_key, make_llm, resolve_key  # noqa:
 from data.generate import ensure_db  # noqa: E402
 
 copilot_pkg.__code_version__ = CODE_VERSION
-st.set_page_config(page_title="Store Copilot", page_icon="🌿", layout="wide", initial_sidebar_state="auto")
+# The sidebar holds demo controls only (role, stores, AI key), so it starts closed: the first screen is the point.
+st.set_page_config(page_title="Store Copilot", page_icon="🌿", layout="wide", initial_sidebar_state="collapsed")
 ensure_db()
 
-TABS = ["Story", "Overview", "Ask the Copilot", "Master data", "How it works"]
+TABS = ["Start", "Ask", "Dashboard", "Data checks", "The month", "How it works"]
 YARDSTICK_URL = "https://a28-2001.github.io/yardstick/"
 
 # Six to start with; the rest of the built-in questions sit behind "More questions".
@@ -74,29 +75,53 @@ MORE_QUESTIONS = {
 
 CSS = """
 <style>
-.block-container {max-width: 1180px; padding-top: 1.4rem; padding-bottom: 4rem;}
+.block-container {max-width: 1180px; padding-top: 3.4rem; padding-bottom: 4rem;}
 h1, h2, h3 {letter-spacing: -0.01em;}
-.hero {background: radial-gradient(120% 140% at 100% 0%, #2F4F3C 0%, #1F3A2D 55%, #1A3126 100%);
-       color: #F3EEE4; border-radius: 18px; padding: 30px 34px 26px; margin-bottom: 18px; position: relative;
-       overflow: hidden;}
-.hero:after {content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px;
-       border-radius: 50%; border: 1px solid rgba(243,238,228,.12);}
-.hero .eyebrow {font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #B8CBB3; font-weight: 600;}
-.hero h1 {font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 2.15rem; line-height: 1.15;
-       color: #F7F2E9; margin: .45rem 0 .6rem; padding: 0;}
-.hero p {color: #D9D3C6; max-width: 720px; font-size: .98rem; line-height: 1.55; margin: 0;}
-.hero .chips {margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px;}
-.hero .chips span {border: 1px solid rgba(243,238,228,.22); border-radius: 999px; padding: 4px 12px;
-       font-size: .78rem; color: #EDE7DB; background: rgba(255,255,255,.04);}
-.hero .chips b {color: #FFFFFF; font-weight: 600;}
-/* On the Story tab the story has its own headline, so the hero shrinks to one line. */
-.hero.compact {padding: 16px 24px 16px;}
-.hero.compact h1 {font-size: 1.3rem; margin: .3rem 0 .1rem;} .hero.compact h1 br {display: none;}
-.hero.compact p, .hero.compact:after {display: none;} .hero.compact .chips {margin-top: 10px;}
+/* One quiet line on every tab: what this is, who you are asking as, and whether the AI is on. */
+.topbar {display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 2px 0 10px;
+       border-bottom: 1px solid #E6DFD3; margin-bottom: 4px;}
+.topbar .mark {font-family: Fraunces, Georgia, serif; font-size: 1.3rem; color: #1F3A2D; font-weight: 500;}
+.topbar .made {color: #8A857B; font-size: .8rem;}
+.topbar .who {margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;}
+.topbar .who span {border: 1px solid #E0D8CA; border-radius: 999px; padding: 2px 11px; font-size: .78rem; color: #57534B;}
+.topbar .who b {color: #1F3A2D; font-weight: 600;}
+/* Start: one headline, one picture (an answer printed like a receipt), one button. */
+.start h1 {font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 3.1rem; line-height: 1.05;
+       color: #1F3A2D; margin: 54px 0 16px; padding: 0; letter-spacing: -0.02em;}
+.start p {font-size: 1.12rem; line-height: 1.5; color: #57534B; margin: 0 0 26px; max-width: 26ch;}
+.receipt {position: relative; max-width: 360px; margin: 36px auto 24px; padding: 22px 24px 74px; background: #FFFEFA;
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: .86rem;
+       color: #2B2A26; transform: rotate(-1.4deg); box-shadow: 0 18px 34px -20px rgba(31,58,45,.45), 0 1px 0 #E6DFD3;}
+.receipt:after {content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
+       background: linear-gradient(135deg, #FFFEFA 50%, transparent 50%) 0 0 / 12px 10px repeat-x,
+                   linear-gradient(225deg, #FFFEFA 50%, transparent 50%) 0 0 / 12px 10px repeat-x;}
+.receipt .r-head {text-align: center; letter-spacing: .18em; font-weight: 700; font-size: .82rem;}
+.receipt .r-sub {text-align: center; color: #8A857B; font-size: .72rem; letter-spacing: .08em; margin: 2px 0 14px;}
+.receipt .r-q {font-size: .86rem; margin: 0 0 10px;}
+.receipt .r-rule {border-top: 1.5px dashed #B9B1A4; margin: 10px 0;}
+.receipt .r-line {display: flex; justify-content: space-between; gap: 12px; margin: 3px 0; font-variant-numeric: tabular-nums;}
+.receipt .r-line.total {font-weight: 700;}
+.receipt .r-line.check {color: #2E5E45; font-weight: 700;}
+.receipt .r-line small {display: block; font-weight: 400; color: #8A857B; font-size: .7rem;}
+.stamp {position: absolute; right: 26px; bottom: 18px; transform: rotate(-9deg); padding: 6px 14px 5px;
+       border: 3px double currentColor; border-radius: 6px; font: 800 1.05rem/1 ui-monospace, "SF Mono", Menlo, monospace;
+       letter-spacing: .14em; color: #2E845A; background: rgba(255,254,250,.7);}
+.stamp.disagree {color: #B4532A;} .stamp.unverified {color: #8A857B;}
+.next-row {color: #8A857B; font-size: .8rem; margin: 30px 0 2px; letter-spacing: .08em; text-transform: uppercase;}
+.foot {color: #8A857B; font-size: .8rem; line-height: 1.55; margin-top: 18px; border-top: 1px solid #E6DFD3; padding-top: 12px;}
+/* How it works: the four steps as one picture. */
+.flow {display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 6px 0 8px;}
+.flow div {padding: 14px 16px 12px; border-top: 3px solid #D9D1C3; position: relative;}
+.flow div:last-child {border-top-color: #2E845A;}
+.flow b {display: block; font-family: Fraunces, Georgia, serif; font-weight: 500; font-size: 1.15rem; color: #1F3A2D;}
+.flow span {color: #6E6A62; font-size: .88rem;}
+.flow i {font-style: normal; color: #B9B1A4; font-size: .74rem; letter-spacing: .1em;}
 .kpi {background: #FFFFFF; border: 1px solid #E6DFD3; border-radius: 12px; padding: 16px 18px 14px; height: 100%;}
-.kpi-label {color: #6E6A62; font-size: .8rem; font-weight: 500;}
+.kpi-label {color: #6E6A62; font-size: .8rem; font-weight: 500; display: flex; justify-content: space-between;}
+.kpi-label .tick {color: #2E845A; font-weight: 700; font-size: 1.05rem; line-height: 1;}
 .kpi-value {font-size: 1.85rem; font-weight: 600; color: #2B2A26; line-height: 1.25; margin-top: 2px;
        font-variant-numeric: tabular-nums;}
+.kpi-value.warn {color: #A94A23;}
 .kpi-sub {font-size: .78rem; color: #6E6A62; margin-top: 2px; display: flex; gap: 8px; align-items: center;
        flex-wrap: wrap;}
 .dot {display: inline-block; width: 8px; height: 8px; border-radius: 50%;}
@@ -124,15 +149,17 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 .card-sub {color: #8A857B; font-size: .78rem;}
 .layer {border-left: 2px solid #D9D1C3; padding: 2px 0 2px 12px; margin: 8px 0;}
 .layer b {font-weight: 600;}
-.side-title {font-family: Fraunces, Georgia, serif; font-size: 1.45rem; color: #1F3A2D; font-weight: 500;}
 .side-sub {color: #6E6A62; font-size: .85rem; margin-bottom: 6px;}
 .disclaimer {font-size: .76rem; color: #7A756B; line-height: 1.5;}
 [data-testid="stVerticalBlockBorderWrapper"] {background: #FFFFFF;}
 [data-testid="stExpander"] details {background: #FFFFFF;}
 div[data-testid="stTabs"] button p {font-size: .95rem;}
-@media (max-width: 640px) {
-  .hero {padding: 22px 20px;} .hero h1 {font-size: 1.6rem;} .kpi-value {font-size: 1.5rem;}
+@media (max-width: 820px) {
+  .start h1 {font-size: 2.2rem; margin-top: 18px;} .start p {max-width: none;}
+  .receipt {margin: 8px auto 26px;} .topbar .who {margin-left: 0;}
+  .flow {grid-template-columns: 1fr 1fr;}
 }
+@media (max-width: 640px) {.kpi-value {font-size: 1.5rem;}}
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -245,20 +272,29 @@ def story_goto() -> None:
     if where == "ask":
         if question:
             st.session_state.pending = (question, "button")
-        st.session_state.nav = "Ask the Copilot"
+        st.session_state.nav = "Ask"
     elif where == "master":
-        st.session_state.nav = "Master data"
+        st.session_state.nav = "Data checks"
     elif where:
-        st.session_state.nav = "Overview"
+        st.session_state.nav = "Dashboard"
 
 
 def open_tab(name: str) -> None:
     st.session_state.nav = name
 
 
+def be_store_manager(ask: bool = True) -> None:
+    """Switch the demo to a Store 2 manager. With ask, open Ask on a question outside that access, so the
+    refusal shows at once."""
+    st.session_state.role = "Store manager"
+    if ask:
+        st.session_state.pending = ("How did the flagship do?", "button")
+        st.session_state.nav = "Ask"
+
+
 def go_ask(question: str) -> None:
     st.session_state.pending = (question, "button")
-    st.session_state.nav = "Ask the Copilot"
+    st.session_state.nav = "Ask"
 
 
 def pick_suggestion(widget_key: str) -> None:
@@ -268,10 +304,44 @@ def pick_suggestion(widget_key: str) -> None:
         st.session_state[widget_key] = None
 
 
-# --------------------------------------------------------------------------- sidebar
+def downloads(prefix: str) -> None:
+    """The board pack and the planning model, side by side. Both cover every store, so owners only."""
+    c1, c2 = st.columns(2)
+    if BOARD_PACK.exists():
+        c1.download_button("Board pack (PDF)", BOARD_PACK.read_bytes(), file_name=BOARD_PACK.name,
+                           key=f"{prefix}_pack", mime="application/pdf", width="stretch")
+    if PLAN_BOOK.exists():
+        c2.download_button("Planning model (Excel)", PLAN_BOOK.read_bytes(), file_name=PLAN_BOOK.name,
+                           key=f"{prefix}_plan", width="stretch",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+def receipt_html(panel: dashboard.Panel, scope_text: str, data_end: date) -> str:
+    """One real answer printed like a till receipt: the stores, the total, then the second query's total."""
+    rows = ""
+    for r in panel.df.to_dict("records"):
+        name, amount = str(r["store"]).split(" (")[0], f"${r['revenue']:,.0f}"
+        rows += f"<div class='r-line'><span>{esc(name)}</span><span>{esc(amount)}</span></div>"
+    total = panel.df["revenue"].sum()
+    status = panel.verification.status if panel.verification else "unverified"
+    first = panel.verification.checks[0] if panel.verification and panel.verification.checks else None
+    check = first.values[1] if first and first.values else None
+    check_text = esc(f"${check:,.0f}") if check is not None else "none"
+    stamp = {"verified": "VERIFIED", "disagree": "CHECK FAILED"}.get(status, "NOT CHECKED")
+    period = f"Last 30 days to {data_end:%b} {data_end.day}, {data_end:%Y}".upper()
+    return (f"<div class='receipt' role='figure' aria-label='An answer and its check, printed like a receipt: "
+            f"{stamp.lower()}'>"
+            f"<div class='r-head'>STORE COPILOT</div><div class='r-sub'>{period}</div>"
+            f"<div class='r-q'>Q: How much did {esc(scope_text)} sell?</div><div class='r-rule'></div>{rows}"
+            f"<div class='r-rule'></div>"
+            f"<div class='r-line total'><span>TOTAL<small>first query</small></span><span>{esc(f'${total:,.0f}')}</span></div>"
+            f"<div class='r-line check'><span>CHECK<small>second, separate query</small></span><span>{check_text}</span></div>"
+            f"<div class='stamp {status}' aria-hidden='true'>{stamp}</div></div>")
+
+
+# --------------------------------------------------------------------------- sidebar: demo controls only
 with st.sidebar:
-    st.markdown("<div class='side-title'>Store Copilot</div>"
-                "<div class='side-sub'>A checked answer, with its source.</div>", unsafe_allow_html=True)
+    st.markdown("<div class='side-sub'><b>Demo controls</b></div>", unsafe_allow_html=True)
     role = st.radio("Who's asking?", ["Owner", "Store manager"], key="role",
                     captions=["Sees every store", "Sees one store only"])
     if role == "Owner":
@@ -301,19 +371,6 @@ with st.sidebar:
         st.markdown(pill("verified", f"LLM mode · {PRIMARY_MODEL.split('/')[-1]} on Groq"), unsafe_allow_html=True)
     else:
         st.markdown(pill("muted", "Demo mode · no key needed"), unsafe_allow_html=True)
-
-    if role == "Owner" and PLAN_BOOK.exists():  # both files cover every store
-        st.divider()
-        st.markdown("<div class='side-sub'><b>Planning model (Excel)</b><br>New store payback, a 13-week cash "
-                    "forecast, inventory and pricing tests.</div>", unsafe_allow_html=True)
-        st.download_button("Download the model", PLAN_BOOK.read_bytes(), file_name=PLAN_BOOK.name, key="plan_book",
-                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    if role == "Owner" and BOARD_PACK.exists():
-        st.markdown("<div class='side-sub'><b>Board pack (PDF)</b><br>Three slides, built from the data: the month, "
-                    "margin leaks in dollars, stock and waste.</div>", unsafe_allow_html=True)
-        st.download_button("Download the board pack", BOARD_PACK.read_bytes(), file_name=BOARD_PACK.name,
-                           key="board_pack", mime="application/pdf")
-
     st.divider()
     st.markdown("<div class='disclaimer'><b>All data is made up.</b> A portfolio project, not affiliated with "
                 "any company.</div>", unsafe_allow_html=True)
@@ -322,66 +379,84 @@ copilot = get_copilot(tuple(allowed), key_fingerprint(key) if llm_on else None, 
 history_key = f"history::{','.join(allowed)}::{'llm' if llm_on else 'demo'}"
 st.session_state.setdefault(history_key, [])
 st.session_state.setdefault("nav", TABS[0])
+if st.session_state.nav not in TABS:  # a session from before the tabs were renamed
+    st.session_state.nav = TABS[0]
 
-# --------------------------------------------------------------------------- hero
-mode_label = "LLM mode" if llm_on else "Demo mode"
+# --------------------------------------------------------------------------- one line on top of every tab
 DATA_END = date.fromisoformat(str(config.load_config()["data_end_date"]))
-compact = " compact" if st.session_state.nav == "Story" and role == "Owner" else ""
-st.markdown(f"""
-<div class="hero{compact}">
-  <div class="eyebrow">Store Copilot &nbsp;·&nbsp; synthetic data</div>
-  <h1>Ask your stores anything.<br> Get a checked answer.</h1>
-  <p>Every answer is checked by a second, separately written query before it's called Verified. Every policy
-  answer names the section it comes from.</p>
-  <div class="chips"><span>Asking as <b>{esc(role)}</b></span><span>Viewing <b>{esc(templates.scope_label(view))}</b></span>
-  <span><b>{mode_label}</b></span><span>Data to <b>{DATA_END:%b} {DATA_END.day}, {DATA_END:%Y}</b></span></div>
-</div>""", unsafe_allow_html=True)
+st.markdown(f"""<div class="topbar"><span class="mark">Store Copilot</span><span class="made">made-up data</span>
+  <span class="who"><span title="Change who is asking in the side panel (» at the top left)"><b>{esc(role)}</b> ·
+  {esc(templates.scope_label(view))}</span><span><b>{'AI on' if llm_on else 'Demo mode'}</b></span></span></div>""",
+            unsafe_allow_html=True)
 
-tabs = st.tabs(TABS, key="nav", on_change="rerun")
+tab = dict(zip(TABS, st.tabs(TABS, key="nav", on_change="rerun")))
 
-# --------------------------------------------------------------------------- story
-with tabs[0]:
+# --------------------------------------------------------------------------- start
+with tab["Start"]:
+    revenue = load_overview(tuple(view), CODE_VERSION)["revenue_by_store"]
+    left, right = st.columns([1.05, 1], gap="large")
+    with left:
+        st.markdown("<div class='start'><h1>Ask a grocery chain&rsquo;s data anything.</h1>"
+                    "<p>A second query must agree before it&rsquo;s Verified.</p></div>",
+                    unsafe_allow_html=True)
+        st.button("Ask your own question →", key="start_ask", type="primary", on_click=open_tab, args=("Ask",))
+    with right:
+        if not revenue.df.empty:
+            st.markdown(receipt_html(revenue, templates.scope_label(view), DATA_END), unsafe_allow_html=True)
+
+    st.markdown("<div class='next-row'>Then look around</div>", unsafe_allow_html=True)
+    n1, n2, n3, n4 = st.columns(4)
+    n1.button("Six checked numbers →", key="start_dash", type="tertiary", on_click=open_tab, args=("Dashboard",))
+    n2.button("The month in four charts →", key="start_month", type="tertiary", on_click=open_tab,
+              args=("The month",))
+    n3.button("Try to break it →", key="start_how", type="tertiary", on_click=open_tab, args=("How it works",))
+    if role == "Owner":
+        n4.button("Ask as a store manager →", key="start_manager", type="tertiary", on_click=be_store_manager)
+    st.markdown("<div class='foot'>Made-up data. "
+                "<a href='https://github.com/A28-2001/store-copilot' target='_blank' rel='noopener'>Code and tests on "
+                "GitHub</a>.</div>", unsafe_allow_html=True)
+
+# --------------------------------------------------------------------------- the month (the story)
+with tab["The month"]:
     if role != "Owner":
-        st.markdown("<div class='note'>The story covers all three stores, so it's shown to the owner. Switch "
-                    "\"Who's asking?\" to Owner in the sidebar to read it.</div>", unsafe_allow_html=True)
+        st.markdown("<div class='note'>The month covers all three stores, so it's shown to the owner. Switch "
+                    "\"Who's asking?\" to Owner in the side panel to read it.</div>", unsafe_allow_html=True)
     else:
         story_component(CODE_VERSION)(key="story", data={"html": load_story(CODE_VERSION)}, on_goto_change=story_goto)
-        c1, c2, c3 = st.columns(3)
-        if BOARD_PACK.exists():
-            c1.download_button("Board pack (PDF)", BOARD_PACK.read_bytes(), file_name=BOARD_PACK.name,
-                               key="story_pack", mime="application/pdf", width="stretch")
-        if PLAN_BOOK.exists():
-            c2.download_button("Planning model (Excel)", PLAN_BOOK.read_bytes(),
-                               file_name=PLAN_BOOK.name, key="story_plan", width="stretch",
-                               mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        c3.button("Explore the live tools →", key="story_explore", on_click=open_tab, args=("Overview",),
-                  type="primary", width="stretch")
+        downloads("story")
 
 
-# --------------------------------------------------------------------------- overview
-with tabs[1]:
+# --------------------------------------------------------------------------- dashboard
+def tile_flag(k: dict) -> str:
+    """A small tick when the tile's own number passed its second query; otherwise say what happened."""
+    if k["status"] == "verified":
+        return "<span class='tick' title='A second, separate query agreed' aria-label='Verified'>✓</span>"
+    return verify_pill(k["status"])
+
+
+with tab["Dashboard"]:
     panels = load_overview(tuple(view), CODE_VERSION)
+    st.markdown(f"<div class='section-sub' style='margin:6px 0 12px'>Last 30 days to {DATA_END:%b} {DATA_END.day}, "
+                f"{DATA_END:%Y}. <b style='color:#2E845A'>✓</b> means a second query agreed.</div>",
+                unsafe_allow_html=True)
     cards = dashboard.kpis(panels)
     for row in range(0, len(cards), 3):
         cols = st.columns(3)
         for col, k in zip(cols, cards[row:row + 3]):
-            flag = pill("warn", "needs attention") if k["tone"] == "warn" else ""
-            col.markdown(f"""<div class="kpi"><div class="kpi-label">{esc(k['label'])}</div>
-                <div class="kpi-value">{esc(k['value'])}</div>
-                <div class="kpi-sub">{verify_pill(k['status'])}{flag}<span>{esc(k['sub'])}</span></div></div>""",
-                         unsafe_allow_html=True)
+            warn = " warn" if k["tone"] == "warn" else ""
+            flag = pill("warn", "needs attention") if warn else ""
+            col.markdown(f"""<div class="kpi"><div class="kpi-label"><span>{esc(k['label'])}</span>{tile_flag(k)}</div>
+                <div class="kpi-value{warn}">{esc(k['value'])}</div>
+                <div class="kpi-sub">{flag}<span>{esc(k['sub'])}</span></div></div>""", unsafe_allow_html=True)
         st.write("")
     young = config.low_history_stores(view)
-    for s in young:
-        st.markdown(f"<div class='note'>{esc(config.store_label(s))} has {config.days_of_history(s)} days of sales, "
-                    f"so its trends are low confidence until day {config.load_config()['low_history_days']}.</div>",
-                    unsafe_allow_html=True)
+    for s_id in young:
+        st.markdown(f"<div class='note'>{esc(config.store_label(s_id))} is new: {config.days_of_history(s_id)} days "
+                    "of sales.</div>", unsafe_allow_html=True)
 
     items = dashboard.brief(panels)[:4]
     if items:
         st.subheader("What needs attention")
-        st.markdown("<div class='section-sub'>Each one opens the full answer, with the data and the checks behind "
-                    "it.</div>", unsafe_allow_html=True)
         for row in range(0, len(items), 2):
             cols = st.columns(2)
             for i, (col, it) in enumerate(zip(cols, items[row:row + 2])):
@@ -389,19 +464,19 @@ with tabs[1]:
                     st.markdown(f"<div class='brief-kind'>{esc(it['kind'])}</div>"
                                 f"<div class='brief-head'>{esc(it['headline'])}</div>"
                                 f"<div class='brief-detail'>{esc(it['detail'])}</div>", unsafe_allow_html=True)
-                    st.button("Ask the Copilot →", key=f"brief_{row + i}", on_click=go_ask, args=(it["question"],))
+                    st.button("Open the answer →", key=f"brief_{row + i}", on_click=go_ask, args=(it["question"],))
 
-    st.subheader("How the stores are trending")
+    st.subheader("Sales by store")
     trend = panels["daily_trend"]
     with st.container(border=True):
-        st.markdown(f"<div class='card-title'>Daily revenue by store</div><div class='card-sub'>7-day average, last 90 "
+        st.markdown(f"<div class='card-title'>Daily revenue</div><div class='card-sub'>7-day average, last 90 "
                     f"days · {verify_pill(trend.verification.status if trend.verification else None)}</div>",
                     unsafe_allow_html=True)
         if not trend.df.empty:
-            bands = {config.store_label(s): str(config.store_by_id(s)["open_date"]) for s in young}
+            bands = {config.store_label(s_id): str(config.store_by_id(s_id)["open_date"]) for s_id in young}
             st.plotly_chart(charts.revenue_trend(trend.df, bands), theme=None, config={"displayModeBar": False})
     margin = panels["margin_vs_target"]
-    with st.expander("Margin vs target by category"):
+    with st.expander("Margin by category"):
         st.markdown(f"<div class='card-sub'>Points above or below target, last 30 days · "
                     f"{verify_pill(margin.verification.status if margin.verification else None)}</div>",
                     unsafe_allow_html=True)
@@ -463,9 +538,9 @@ def render_answer(a: Answer) -> None:
                                 unsafe_allow_html=True)
 
 
-with tabs[2]:
-    st.markdown("<div class='section-sub' style='margin-top:4px'>Try a suggestion, or ask your own. Numbers are "
-                "re-checked; policies come back with the section cited.</div>", unsafe_allow_html=True)
+with tab["Ask"]:
+    st.markdown("<div class='section-sub' style='margin-top:6px'>Pick a question, or type your own below.</div>",
+                unsafe_allow_html=True)
     label_of = {v: k for k, v in {**SUGGESTED, **MORE_QUESTIONS}.items()}
     st.pills("Try one", list(SUGGESTED.values()), format_func=label_of.get, key="pills_main",
              on_change=pick_suggestion, args=("pills_main",), label_visibility="collapsed")
@@ -488,8 +563,8 @@ with tabs[2]:
 
     history: list[Answer] = st.session_state[history_key]
     if not history:
-        st.markdown("<div class='meta' style='padding:18px 2px'>Answers appear here, newest first. Each one shows "
-                    "whether its numbers were verified, and why.</div>", unsafe_allow_html=True)
+        st.markdown("<div class='meta' style='padding:18px 2px'>Answers appear here, with how each one was "
+                    "checked.</div>", unsafe_allow_html=True)
     for a in history:
         render_answer(a)
 
@@ -508,30 +583,34 @@ GROUP BY mp.store_id, mp.master_sku_id HAVING COUNT(*) > 1 ORDER BY mp.store_id,
 
 
 def panel_header(title: str | None, panel: dashboard.Panel, sub: str = "") -> None:
+    """Title, the check result, and the summary's first sentence (the table under it shows the rest)."""
     if title:
         st.subheader(title)
     status = panel.verification.status if panel.verification else None
+    lead = re.split(r"(?<=\.)\s+(?=[A-Z])", panel.summary.strip(), maxsplit=1)[0]
+    lead = lead.replace("The master data audit found", "These checks found")
     st.markdown(f"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-6px 0 8px'>"
                 f"{verify_pill(status)}<span class='meta'>{esc(sub)}</span></div>"
-                f"<div class='answer' style='margin-top:0'>{answer_html(panel.summary)}</div>", unsafe_allow_html=True)
+                f"<div class='answer' style='margin-top:0'>{answer_html(lead)}</div>", unsafe_allow_html=True)
 
 
-with tabs[3]:
+with tab["Data checks"]:
     panels = load_overview(tuple(view), CODE_VERSION)
     audit = panels["master_data_audit"]
-    panel_header("Master data audit", audit, "9 checks from the Item Setup and Master Data SOP")
+    st.subheader("Nine checks on the product data")
+    panel_header(None, audit, "each one enforces a written rule")
     if not audit.df.empty:
         show_table(audit.df)
 
     st.divider()
     prices = panels["price_exceptions"]
-    panel_header("Prices that need a decision", prices, "below cost, or under the margin floor after a cost increase")
+    panel_header("Prices that need a decision", prices, "below cost, or under the margin floor")
     if not prices.df.empty:
         show_table(prices.df, height=320)
 
     st.divider()
     app = panels["app_sync"]
-    panel_header("POS vs app catalog", app, "one price in the stores and the app")
+    panel_header("Store prices vs the app", app, "the rule: one price everywhere")
     if not app.df.empty:
         show_table(app.df, height=320)
 
@@ -608,45 +687,35 @@ ATTACKS = {
                                "WHERE store_id = 'S1' GROUP BY 1",
 }
 
-with tabs[4]:
-    st.subheader("The path of a question")
-    st.markdown("<div class='section-sub'>LangChain supplies the parts: prompts, the model, document search. "
-                "LangGraph controls the flow: route, retry once, verify. This diagram is drawn from the graph the "
-                "app is running.</div>", unsafe_allow_html=True)
-    c1, c2 = st.columns([1.1, 1])
-    with c1:
-        st.graphviz_chart(graph_dot(copilot))
-    with c2:
-        st.markdown("**Numbers go to SQL, policies go to documents.** A database computes a number exactly; a "
-                    "language model asked to recall one will guess. A policy is wording, so the job is to find the "
-                    "right section and answer from it, with a citation.")
-        st.markdown(f"**The verifier.** In my [Yardstick]({YARDSTICK_URL}) study, 93 of the 104 wrong AI-written "
-                    "queries ran without any error. So each answer's key figures (a total, a row count, the top "
-                    "row or a blended rate such as gross margin) are worked out again by a second, differently "
-                    "written query and must match within 0.5% before the answer is labelled Verified.")
+with tab["How it works"]:
+    st.subheader("How a question gets answered")
+    st.markdown("""<div class="flow">
+      <div><i>1</i><b>Sort it</b><span>numbers, a policy, or both</span></div>
+      <div><i>2</i><b>Write the SQL</b><span>a saved query, or the AI</span></div>
+      <div><i>3</i><b>Run it safely</b><span>read-only, your stores only</span></div>
+      <div><i>4</i><b>Check it</b><span>a second query must agree</span></div>
+    </div><div class='section-sub' style='margin-top:4px'>Policy questions skip the SQL: the right section is found
+    and cited.</div>""", unsafe_allow_html=True)
 
     st.divider()
-    st.subheader("Safety, enforced in code")
-    st.markdown("<div class='section-sub'>None of this depends on the prompt. A model that ignores its instructions "
-                "still can't get past these.</div>", unsafe_allow_html=True)
+    st.subheader("Try to break it")
+    st.markdown("<div class='section-sub'>None of these guards depends on the prompt.</div>", unsafe_allow_html=True)
     s1, s2 = st.columns([1, 1.15])
     with s1:
-        for title, body in [
-            ("1 · Read-only file", "SQLite opens with mode=ro. Writes are impossible at the file level."),
-            ("2 · SQL guard", "sqlglot parses the query: exactly one SELECT/WITH, no PRAGMA or ATTACH, no "
-                              "schema-qualified names, allow-listed tables only."),
-            ("3 · Store scope", "Each connection creates TEMP VIEWs that shadow every store-level table with "
-                                "only your stores, and an authorizer denies any read of the real tables that "
-                                "doesn't come through those views."),
-            ("4 · Budgets", "5 seconds per query (2 in this box), at most 500 rows, and no single value over "
-                            "1 MB."),
-            ("Before any LLM call", "Requests to delete, update or re-price are refused by the first node.")]:
+        for title, body, how in [
+            ("1 · Read-only file", "Writes are impossible at the file level.", "SQLite opened with mode=ro"),
+            ("2 · SQL guard", "One SELECT, allowed tables only.", "sqlglot parses every query"),
+            ("3 · Store scope", "Each role reads only its own stores.", "TEMP VIEWs plus an SQLite authorizer"),
+            ("4 · Budgets", "5 seconds, 500 rows, 1 MB per value.", "a progress handler and SQLite limits"),
+            ("Before the AI", "Delete and update requests are refused.", "the graph's first node")]:
             st.markdown(f"<div class='layer'><b>{esc(title)}</b><br><span class='meta' style='font-size:.85rem'>"
-                        f"{esc(body)}</span></div>", unsafe_allow_html=True)
+                        f"{esc(body)}</span><br><code style='font-size:.74rem'>{esc(how)}</code></div>",
+                        unsafe_allow_html=True)
     with s2, st.container(border=True):
-        st.markdown(f"<div class='card-title'>Try to break it</div><div class='card-sub'>Runs as "
+        st.markdown(f"<div class='card-title'>Pick an attack, then run it</div><div class='card-sub'>Runs as "
                     f"{esc(role.lower())} · {esc(templates.scope_label(allowed))}</div>", unsafe_allow_html=True)
-        choice = st.pills("Attack", list(ATTACKS), key="attack", label_visibility="collapsed")
+        choice = st.pills("Attack", list(ATTACKS), key="attack", label_visibility="collapsed",
+                          default="Read the real table")
         sql = st.text_area("SQL", value=ATTACKS.get(choice or "", ATTACKS["Read the real table"]), height=96,
                            key=f"attack_sql_{choice}", label_visibility="collapsed")
         if st.button("Run it", key="attack_run", type="primary"):
@@ -668,38 +737,53 @@ with tabs[4]:
                 st.error(f"Blocked by {layer}: {err}")
             except QueryError as err:
                 st.warning(str(err))
+        if role == "Owner":
+            st.button("Run it as a store manager instead", key="how_manager", type="tertiary",
+                      on_click=be_store_manager, args=(False,))
 
     st.divider()
-    st.subheader("Evaluation")
+    st.subheader("For engineers")
+    with st.expander("The graph the app runs (LangGraph)"):
+        c1, c2 = st.columns([1.1, 1])
+        with c1:
+            st.graphviz_chart(graph_dot(copilot))
+        with c2:
+            st.markdown("**Numbers go to SQL, policies go to documents.** A database computes a number exactly; a "
+                        "language model asked to recall one will guess. A policy is wording, so the job is to find "
+                        "the right section and answer from it, with a citation.")
+            st.markdown(f"**The verifier.** In my [Yardstick]({YARDSTICK_URL}) study, 93 of the 104 wrong AI-written "
+                        "queries ran without any error. So each answer's key figures (a total, a row count, the top "
+                        "row or a blended rate such as gross margin) are worked out again by a second, differently "
+                        "written query and must match within 0.5% before the answer is labelled Verified.")
+            st.markdown("**The safety layers in detail.** SQLite opens with mode=ro. sqlglot allows exactly one "
+                        "SELECT/WITH over allow-listed tables, with no PRAGMA, ATTACH or schema-qualified names. "
+                        "Each connection creates TEMP VIEWs holding only your stores, and an authorizer denies any "
+                        "read of the real tables that doesn't come through them. None of it depends on the prompt.")
     results = load_eval()
-    st.markdown("<div class='section-sub'>40 test questions, written before the first run. Each mode was run twice "
-                "and both runs are shown, misses included.</div>", unsafe_allow_html=True)
-    if not results:
-        st.caption("Run `python eval/run_eval.py --mode demo` to fill this in.")
-    if results:
-        names = list(dict.fromkeys(m["metric"] for _, r in results for m in r["metrics"]))
-        table = pd.DataFrame({"metric": names})
-        for label, r in results:
-            values = {m["metric"]: m["value"] for m in r["metrics"]}
-            table[label] = [values.get(n, "not measured") for n in names]
-        show_table(table)
-        st.caption("In LLM run 2, every answer labelled Verified was correct under the answer keys as revised after "
-                   "review (18 of 18), and both wrong answers were flagged. With the keys as first written, 14 of the "
-                   "18 passed.")
-        with st.expander("How it was graded"):
-            st.markdown("20 number questions, 12 policy, 4 mixed and 4 traps. The first runs exposed gaps (phrasing "
-                        "the keyword router didn't know; business conventions the LLM was never told). Those were "
-                        "fixed, so the second runs are optimistic. LLM answers are graded against per-question "
-                        "answer keys; 'Exact table match' is the strict version, which penalises different but "
-                        "valid column choices. 56 of the 121 model calls in run 2 fell back to gpt-oss-20b under "
-                        "free-tier rate limits. Retrieval is the same BM25 search in both modes; the LLM runs came "
-                        "before the Item Setup SOP was added, which moved demo retrieval from 81% to 75%.")
-
-    st.divider()
-    st.subheader("Limits")
-    st.markdown("""
+    with st.expander("Evaluation: 40 test questions, misses included"):
+        if not results:
+            st.caption("Run `python eval/run_eval.py --mode demo` to fill this in.")
+        else:
+            names = list(dict.fromkeys(m["metric"] for _, r in results for m in r["metrics"]))
+            table = pd.DataFrame({"metric": names})
+            for label, r in results:
+                values = {m["metric"]: m["value"] for m in r["metrics"]}
+                table[label] = [values.get(n, "not measured") for n in names]
+            show_table(table)
+            st.caption("In LLM run 2, every answer labelled Verified was correct under the answer keys as revised "
+                       "after review (18 of 18), and both wrong answers were flagged. With the keys as first written, "
+                       "14 of the 18 passed.")
+            st.markdown("Written before the first run: 20 number questions, 12 policy, 4 mixed and 4 traps. The first "
+                        "runs exposed gaps (phrasing the keyword router didn't know; business conventions the LLM was "
+                        "never told). Those were fixed, so the second runs are optimistic. LLM answers are graded "
+                        "against per-question answer keys; 'Exact table match' is the strict version, which penalises "
+                        "different but valid column choices. 56 of the 121 model calls in run 2 fell back to "
+                        "gpt-oss-20b under free-tier rate limits. Retrieval is the same BM25 search in both modes; the "
+                        "LLM runs came before the Item Setup SOP was added, which moved demo retrieval from 81% to 75%.")
+    with st.expander("Limits"):
+        st.markdown("""
 - **Made-up data.** Three stores, 2,000 SKUs, 90 days. No real sales, prices or policies.
 - **Verified is not proven.** Two queries agreeing makes a silent error much less likely, not impossible.
 - **A small evaluation.** 40 questions catch regressions; they aren't a benchmark.
-- **Not production.** No logins, no audit log, no live POS feed. Real data would come from nightly POS exports.
+- **Not production.** No logins, no audit log, no live POS feed.
 """)

@@ -54,7 +54,7 @@ def charts(f: Figures) -> list[tuple[str, str, str]]:
     leaks = [("Waste over target", f["leak_waste"]), ("Prices below cost", f["leak_price"]),
              ("Costs not passed on", f["leak_cost"])]
     leak = _bars([(label, [(v, BRIGHT if i == 0 else MINT)], money(v)) for i, (label, v) in enumerate(leaks)],
-                 max(v for _, v in leaks) * 1.05)
+                 max(v for _, v in leaks) * 1.05, label_w=172)
     rows = []
     for name, stock, per_day, life, _ in f["over_life"]:
         short = name.replace("Beverages & Juices", "Juices and drinks")
@@ -88,14 +88,13 @@ def build(f: Figures, plan: dict) -> str:
     figs = "".join(f'<figure class="fig" data-i="{i}"><figcaption class="fig-title">{html.escape(t)}</figcaption>'
                    f'{svg}<div class="fig-note">{note}</div></figure>' for i, (t, svg, note) in enumerate(drawn))
     steps = [
-        f"<b>{money(f['sales_now'])}</b> in sales over the last 30 days, up <b>{growth:.0%}</b> on the 30 days before.",
-        f"But the {f['same_stores']} stores open both months were {'flat' if abs(same) < 0.01 else f'{same:+.0%}'}. "
-        f"{who} of the growth came from {html.escape(newest['name'])}, which opened on {opened:%B} {opened.day}.",
-        f"Margin held at <b>{f['gm_now']:.1%}</b>. The money leaks elsewhere: about <b>{money(leak_total)} a year</b> "
-        "at today's pace, and most of it is waste.",
-        f"Fresh food holds more stock than it can sell in time. {html.escape(worst[0])} holds "
-        f"<b>{worst[1] / worst[2]:.0f} days</b> of stock against a {worst[3]:.0f}-day average shelf life: cash tied "
-        "up in food that may not sell in time.",
+        f"<b>{money(f['sales_now'])}</b> in sales, up <b>{growth:.0%}</b> on the 30 days before.",
+        f"The {f['same_stores']} stores open both months were {'flat' if abs(same) < 0.01 else f'{same:+.0%}'}. "
+        f"{who} of the growth came from {html.escape(newest['name'])}, opened {opened:%b} {opened.day}.",
+        f"Margin held at <b>{f['gm_now']:.1%}</b>, but about <b>{money(leak_total)} a year</b> leaks out, "
+        "mostly as waste.",
+        f"{html.escape(worst[0])} holds <b>{worst[1] / worst[2]:.0f} days</b> of stock but keeps about "
+        f"{worst[3]:.0f} days: cash tied up in food.",
     ]
     # On phones the pinned chart is hidden and each step carries its own copy instead.
     step_html = "".join(f'<div class="step" data-i="{i}"><div class="card">{s}<div class="inline-fig">'
@@ -105,28 +104,25 @@ def build(f: Figures, plan: dict) -> str:
     payback_text = f"pays back in <b>{payback:.0f} months</b>" if isinstance(payback, (int, float)) \
         else "takes more than five years to pay back"
     if all(plan.get(k) is not None for k in ("payback", "funding", "invest", "sqft")):
-        next_store = f"""<h2>A new store {payback_text}, but needs about {_m(plan["funding"])} of funding before the
-      build starts.</h2>
-      <p>From the planning model: a {plan["sqft"]:,.0f} sq ft store costing about {_m(plan["invest"])}, with the
-      cash it needs week by week. The board pack puts this month on three slides. Both download below.</p>"""
+        next_store = f"""<h2>A new store {payback_text}, but needs about {_m(plan["funding"])} of funding
+      first.</h2>
+      <p>A {plan["sqft"]:,.0f} sq ft store costing about {_m(plan["invest"])}, from the planning model below.</p>"""
     else:  # the workbook was rebuilt but not yet recalculated, so it holds formulas without values
         next_store = """<h2>The planning model sizes the next store.</h2>
-      <p>Its results appear here once the workbook has been recalculated (open and save it in Excel or
-      LibreOffice). The board pack puts this month on three slides. Both download below.</p>"""
+      <p>Its results appear here once the workbook has been recalculated.</p>"""
     fixes = [
-        ("Cut waste", f"{money(f['leak_waste'])} a year above the {WASTE_TARGET:.0%} target. The cafe and hot "
-                      f"bar are {f['waste_cafe'] / f['waste']:.0%} of all waste.",
-         "ask:What is our waste as a percent of perishable cost by store?", "See waste by store"),
-        ("Fix pricing", f"{f['leak_price_items']} prices keyed below cost and {f['leak_cost_items']} cost increases "
-                        f"not passed on: {money(f['leak_price'] + f['leak_cost'])} a year. "
-                        f"{f['reprice_gain_items']} of those prices are now under the margin floor.",
-         "master", "See the audit"),
-        ("Pull failed items", f"{f['fail_sales_items']} Fail items sold in the last {PACE_DAYS} days, about "
-                              f"{money(f['fail_sales'])} a year at that pace. The standard says 48 hours.",
-         "ask:Which Fail or Review items are still selling?", "See which items"),
+        ("Cut waste", f"{money(f['leak_waste'])} a year over the {WASTE_TARGET:.0%} target. The cafe and hot bar "
+                      f"are {f['waste_cafe'] / f['waste']:.0%} of all waste.",
+         "ask:What is our waste as a percent of perishable cost by store?", "See waste"),
+        ("Fix pricing", f"Prices below cost and cost increases never passed on: "
+                        f"{money(f['leak_price'] + f['leak_cost'])} a year.",
+         "master", "See the checks"),
+        ("Pull failed items", f"{f['fail_sales_items']} Fail items sold in the last {PACE_DAYS} days: "
+                              f"{money(f['fail_sales'])} a year of sales at risk.",
+         "ask:Which Fail or Review items are still selling?", "See the items"),
     ]
     fix_html = "".join(f'<div class="fix reveal"><div class="fix-n">{i}</div><h3>{t}</h3><p>{d}</p>'
-                       f'<a href="#" class="cta" data-goto="{html.escape(g)}">{c} →</a></div>'
+                       f'<button type="button" class="cta" data-goto="{html.escape(g)}">{c} →</button></div>'
                        for i, (t, d, g, c) in enumerate(fixes, 1))
     return f"""
 <div class="story">
@@ -134,10 +130,9 @@ def build(f: Figures, plan: dict) -> str:
     <div class="shape s1" data-speed="0.35"></div><div class="shape s2" data-speed="-0.2"></div>
     <div class="shape s3" data-speed="0.6"></div><div class="shape s4" data-speed="0.15"></div>
     <div class="hero-in reveal">
-      <div class="eyebrow">A story in four chapters · made-up data to {end:%b} {end.day}, {end:%Y}</div>
+      <div class="eyebrow">Made-up data to {end:%b} {end.day}, {end:%Y}</div>
       <h1>What 30 days of data say about a grocery store.</h1>
-      <p>Three stores, 2,000 products, one month. Every dollar figure on this page is worked out two ways
-      before it's shown.</p>
+      <p>Every dollar figure here is worked out two ways.</p>
       <div class="cue"><span></span>Scroll</div>
     </div>
   </section>
@@ -145,7 +140,7 @@ def build(f: Figures, plan: dict) -> str:
   <section class="band parallax">
     <div class="big" data-speed="0.4">01</div><div class="shape b1" data-speed="-0.25"></div>
     <div class="band-in reveal"><div class="kicker">The month</div>
-      <h2>Sales grew {growth:.0%}. The question is where the money went.</h2></div>
+      <h2>Sales grew {growth:.0%}. Where did the money go?</h2></div>
   </section>
 
   <section class="scrolly">
@@ -155,17 +150,16 @@ def build(f: Figures, plan: dict) -> str:
 
   <section class="band parallax alt">
     <div class="big" data-speed="0.4">02</div><div class="shape b2" data-speed="-0.3"></div>
-    <div class="band-in reveal"><div class="kicker">Can you trust these numbers?</div>
+    <div class="band-in reveal"><div class="kicker">Can you trust it?</div>
       <h2>Every answer is checked a second way.</h2>
-      <p>A second, separately written query recomputes each answer's key figures, and they have to agree within
-      0.5% before the answer is called Verified. Policy answers name the section they come from.</p>
-      <a href="#" class="cta" data-goto="ask:Which prices fell under the margin floor?">See it on a real question →</a>
+      <p>A separate query recomputes the key figures. They must agree within 0.5%.</p>
+      <button type="button" class="cta" data-goto="ask:Which prices fell under the margin floor?">See a real check →</button>
     </div>
   </section>
 
   <section class="fixes">
     <div class="fixes-head reveal"><div class="kicker">03 · What to fix first</div>
-      <h2>Two fixes worth about {money(leak_total)} a year, and one for the brand.</h2></div>
+      <h2>Two fixes worth {money(leak_total)} a year, one for the brand.</h2></div>
     <div class="fix-grid">{fix_html}</div>
   </section>
 
@@ -224,7 +218,7 @@ CSS = """
 .cue span { width: 1px; height: 34px; background: var(--muted); animation: cue 1.8s ease-in-out infinite; transform-origin: top; }
 @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0); transform-origin: bottom; } }
 
-.band { background: var(--cream); padding: 13vh 6%; margin: 22px 0; min-height: 46vh; display: flex; align-items: center; }
+.band { background: var(--cream); padding: 9vh 6%; margin: 22px 0; min-height: 32vh; display: flex; align-items: center; }
 .band.alt { background: #EEF3EF; }
 .band.dark { background: radial-gradient(120% 140% at 100% 0%, #2F4F3C 0%, #1F3A2D 55%, #1A3126 100%); color: #F3EEE4; }
 .band.dark .kicker { color: #B8CBB3; } .band.dark p { color: #D9D3C6; }
@@ -271,7 +265,9 @@ CSS = """
 .cta { display: inline-block; align-self: flex-start; margin-top: 1.1rem; font-weight: 600; font-size: .95rem; color: var(--bright);
   text-decoration: none; border-bottom: 1.5px solid currentColor; padding-bottom: 2px; }
 .band.dark .cta { color: #CFE3D3; }
-.cta:hover { opacity: .75; }
+.cta { background: none; border: 0; padding: 0 0 2px; font-family: inherit; cursor: pointer; text-align: left; }
+.cta:hover { border-bottom-width: 3px; }
+.cta:focus-visible { outline: 2px solid var(--bright); outline-offset: 3px; border-radius: 2px; }
 
 .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform .8s ease; }
 .reveal.in { opacity: 1; transform: none; }
