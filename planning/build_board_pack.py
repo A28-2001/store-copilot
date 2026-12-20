@@ -142,8 +142,8 @@ def build(out: Path = OUT) -> Path:
                        f"are {f['waste_cafe'] / f['waste']:.0%} of all waste."),
         ("Fix pricing. ", f"{f['leak_price_items']} prices are keyed below cost and {f['leak_cost_items']} vendor "
                          f"cost increases were never passed on: {money(f['leak_price'] + f['leak_cost'])} a year."),
-        ("Pull failed items. ", f"{f['fail_sales_items']} Fail items sold in the last {PACE_DAYS} days, about "
-                               f"{money(f['fail_sales'])} a year of sales that put the brand at risk."),
+        ("Pull failed items. ", f"Fail items still sell about {money(f['fail_sales'])} a year at the last "
+                               f"{PACE_DAYS} days' pace: sales that put the brand at risk."),
     ]
     text(s, 0.6, 4.6, 12.1, 2.2, [[(f"{i}.  ", {"bold": True, "color": BRIGHT}), (lead, {"bold": True}), body]
                                   for i, (lead, body) in enumerate(actions, 1)], size=15)
@@ -172,9 +172,9 @@ def build(out: Path = OUT) -> Path:
     box.fill.fore_color.rgb = RGBColor.from_string(TILE)
     box.line.fill.background()
     text(s, 0.85, 5.62, 11.6, 0.9, [[("Not in the total, but bigger: ", {"bold": True}),
-                                     f"{f['fail_sales_items']} Fail items sold in the last {PACE_DAYS} days, about "
-                                     f"{money(f['fail_sales'])} a year at that pace. Pulling them costs those sales, "
-                                     "and keeping them costs the brand."]], size=14, anchor=MSO_ANCHOR.MIDDLE)
+                                     f"Fail items still sell about {money(f['fail_sales'])} a year at the last "
+                                     f"{PACE_DAYS} days' pace. Pulling them costs those sales, and keeping them "
+                                     "costs the brand."]], size=14, anchor=MSO_ANCHOR.MIDDLE)
 
     # 3. Stock and waste
     names = [c[0].replace("Beverages & Juices", "Juices and drinks") for c in f["over_life"]]

@@ -117,8 +117,8 @@ def build(f: Figures, plan: dict) -> str:
         ("Fix pricing", f"Prices below cost and cost increases never passed on: "
                         f"{money(f['leak_price'] + f['leak_cost'])} a year.",
          "master", "See the checks"),
-        ("Pull failed items", f"{f['fail_sales_items']} Fail items sold in the last {PACE_DAYS} days: "
-                              f"{money(f['fail_sales'])} a year of sales at risk.",
+        ("Pull failed items", f"Fail items still sell about {money(f['fail_sales'])} a year at the last "
+                              f"{PACE_DAYS} days' pace: sales at risk.",
          "ask:Which Fail or Review items are still selling?", "See the items"),
     ]
     fix_html = "".join(f'<div class="fix reveal"><div class="fix-n">{i}</div><h3>{t}</h3><p>{d}</p>'
@@ -159,7 +159,7 @@ def build(f: Figures, plan: dict) -> str:
 
   <section class="fixes">
     <div class="fixes-head reveal"><div class="kicker">03 · What to fix first</div>
-      <h2>Two fixes worth {money(leak_total)} a year, one for the brand.</h2></div>
+      <h2>Two fixes worth about {money(leak_total)} a year, and one that protects the brand.</h2></div>
     <div class="fix-grid">{fix_html}</div>
   </section>
 
@@ -244,7 +244,7 @@ CSS = """
 .fig .lab { font-size: 17px; fill: #3E4A42; } .fig .val { font-size: 18px; font-weight: 600; fill: #1F3A2D; }
 .fig-note { margin-top: 1rem; font-size: .95rem; color: var(--muted); }
 .steps { padding: 4vh 0 16vh; }
-.step { min-height: 72vh; display: flex; align-items: center; }
+.step { min-height: 62vh; display: flex; align-items: center; }
 .step .card { background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px; padding: 24px 26px;
   font-size: 1.18rem; line-height: 1.6; opacity: .3; transition: opacity .45s ease, box-shadow .45s ease; }
 .step.on .card { opacity: 1; box-shadow: 0 12px 34px rgba(31,58,45,.10); }

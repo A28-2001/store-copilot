@@ -54,7 +54,7 @@ def kpis(p: dict[str, Panel]) -> list[dict]:
         gm = (rev.df["revenue"] * rev.df["gross_margin_pct"]).sum() / total
         out.append(dict(label="Revenue, last 30 days", value=_money(total), sub=f"{len(rev.df)} store" + ("" if len(rev.df) == 1 else "s"),
                         status=rev.verification.status, tone="neutral"))
-        out.append(dict(label="Gross margin", value=f"{gm:.1f}%", sub="",
+        out.append(dict(label="Gross margin", value=f"{gm:.1f}%", sub="\u00a0",
                         status=rev.verification.status, tone="neutral"))
     if not basket.df.empty:
         tx = basket.df["transactions"].sum()
@@ -89,12 +89,12 @@ def brief(p: dict[str, Panel]) -> list[dict]:
     app = p["app_sync"].df
     if not app.empty:
         items.append(dict(kind="App catalog", headline=f"{len(app)} items out of sync with the app",
-                          detail="Price gaps, missing listings, Fail items still listed.",
+                          detail="Price gaps, missing listings, Fail items listed.",
                           question="Which items are out of sync with the app?"))
     hygiene = p["sku_hygiene"].df
     if not hygiene.empty and hygiene["codes_to_fix"].sum():
         items.append(dict(kind="POS codes", headline=f"{int(hygiene['codes_to_fix'].sum())} POS codes need fixing",
-                          detail=f"${hygiene['unmapped_sales_30d'].sum():,.0f} of till sales can't be tied to a product.",
+                          detail=f"${hygiene['unmapped_sales_30d'].sum():,.0f} of till sales match no product.",
                           question="How messy is our SKU list? Any unmapped or duplicate POS codes?"))
     clean = p["clean_standard"].df
     if not clean.empty and (clean["status"] == "Fail").any():

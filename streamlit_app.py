@@ -76,6 +76,9 @@ MORE_QUESTIONS = {
 CSS = """
 <style>
 .block-container {max-width: 1180px; padding-top: 3.4rem; padding-bottom: 4rem;}
+[data-testid="stHeader"] {background: transparent;}
+[data-testid="stExpandSidebarButton"]::after {content: "Demo controls"; margin-left: 6px; font-size: .8rem;
+       color: #57534B; white-space: nowrap;}
 h1, h2, h3 {letter-spacing: -0.01em;}
 /* One quiet line on every tab: what this is, who you are asking as, and whether the AI is on. */
 .topbar {display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 2px 0 10px;
@@ -304,14 +307,14 @@ def pick_suggestion(widget_key: str) -> None:
         st.session_state[widget_key] = None
 
 
-def downloads(prefix: str) -> None:
+def downloads(prefix: str, kind: str = "secondary") -> None:
     """The board pack and the planning model, side by side. Both cover every store, so owners only."""
     c1, c2 = st.columns(2)
     if BOARD_PACK.exists():
-        c1.download_button("Board pack (PDF)", BOARD_PACK.read_bytes(), file_name=BOARD_PACK.name,
+        c1.download_button("Board pack (PDF) ↓", BOARD_PACK.read_bytes(), file_name=BOARD_PACK.name, type=kind,
                            key=f"{prefix}_pack", mime="application/pdf", width="stretch")
     if PLAN_BOOK.exists():
-        c2.download_button("Planning model (Excel)", PLAN_BOOK.read_bytes(), file_name=PLAN_BOOK.name,
+        c2.download_button("Planning model (Excel) ↓", PLAN_BOOK.read_bytes(), file_name=PLAN_BOOK.name, type=kind,
                            key=f"{prefix}_plan", width="stretch",
                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
@@ -386,7 +389,7 @@ if st.session_state.nav not in TABS:  # a session from before the tabs were rena
 DATA_END = date.fromisoformat(str(config.load_config()["data_end_date"]))
 st.markdown(f"""<div class="topbar"><span class="mark">Store Copilot</span><span class="made">made-up data</span>
   <span class="who"><span title="Change who is asking in the side panel (» at the top left)"><b>{esc(role)}</b> ·
-  {esc(templates.scope_label(view))}</span><span><b>{'AI on' if llm_on else 'Demo mode'}</b></span></span></div>""",
+  {esc(templates.scope_label(view))}</span><span title="{'Typed questions are answered by an AI model; the suggestions use saved queries' if llm_on else 'No AI key: the suggested questions still work'}"><b>{'AI on' if llm_on else 'Demo mode'}</b></span></span></div>""",
             unsafe_allow_html=True)
 
 tab = dict(zip(TABS, st.tabs(TABS, key="nav", on_change="rerun")))
@@ -404,7 +407,7 @@ with tab["Start"]:
         if not revenue.df.empty:
             st.markdown(receipt_html(revenue, templates.scope_label(view), DATA_END), unsafe_allow_html=True)
 
-    st.markdown("<div class='next-row'>Then look around</div>", unsafe_allow_html=True)
+    st.markdown("<div class='next-row'></div>", unsafe_allow_html=True)
     n1, n2, n3, n4 = st.columns(4)
     n1.button("Six checked numbers →", key="start_dash", type="tertiary", on_click=open_tab, args=("Dashboard",))
     n2.button("The month in four charts →", key="start_month", type="tertiary", on_click=open_tab,
@@ -412,6 +415,8 @@ with tab["Start"]:
     n3.button("Try to break it →", key="start_how", type="tertiary", on_click=open_tab, args=("How it works",))
     if role == "Owner":
         n4.button("Ask as a store manager →", key="start_manager", type="tertiary", on_click=be_store_manager)
+    if role == "Owner":
+        downloads("start", "tertiary")
     st.markdown("<div class='foot'>Made-up data. "
                 "<a href='https://github.com/A28-2001/store-copilot' target='_blank' rel='noopener'>Code and tests on "
                 "GitHub</a>.</div>", unsafe_allow_html=True)
@@ -452,7 +457,7 @@ with tab["Dashboard"]:
     young = config.low_history_stores(view)
     for s_id in young:
         st.markdown(f"<div class='note'>{esc(config.store_label(s_id))} is new: {config.days_of_history(s_id)} days "
-                    "of sales.</div>", unsafe_allow_html=True)
+                    "of sales, so its trend is early.</div>", unsafe_allow_html=True)
 
     items = dashboard.brief(panels)[:4]
     if items:
@@ -539,8 +544,10 @@ def render_answer(a: Answer) -> None:
 
 
 with tab["Ask"]:
-    st.markdown("<div class='section-sub' style='margin-top:6px'>Pick a question, or type your own below.</div>",
-                unsafe_allow_html=True)
+    helper = ("Pick a question for an instant answer from a saved query, or type your own and the AI writes the SQL."
+              if llm_on else "Pick a question for an instant answer from a saved query. With no AI key, typed "
+                             "questions match the same saved ones.")
+    st.markdown(f"<div class='section-sub' style='margin-top:6px'>{helper}</div>", unsafe_allow_html=True)
     label_of = {v: k for k, v in {**SUGGESTED, **MORE_QUESTIONS}.items()}
     st.pills("Try one", list(SUGGESTED.values()), format_func=label_of.get, key="pills_main",
              on_change=pick_suggestion, args=("pills_main",), label_visibility="collapsed")
@@ -558,7 +565,7 @@ with tab["Ask"]:
             # Buttons use the verified question library (instant); typed questions use the LLM when it's on.
             answer = copilot.ask(question, stores=view, use_llm=(source == "typed"),
                                  on_step=lambda node: status.write(f"✓ {STEP_LABELS.get(node, node)}"))
-            status.update(label=f"Answered in {answer.latency_ms / 1000:.1f}s", state="complete", expanded=False)
+            status.update(label="The steps it took", state="complete", expanded=False)
         st.session_state[history_key].insert(0, answer)
 
     history: list[Answer] = st.session_state[history_key]
@@ -582,15 +589,16 @@ FROM sku_map mp JOIN sku_master sm ON sm.master_sku_id = mp.master_sku_id
 GROUP BY mp.store_id, mp.master_sku_id HAVING COUNT(*) > 1 ORDER BY mp.store_id, product"""
 
 
-def panel_header(title: str | None, panel: dashboard.Panel, sub: str = "") -> None:
-    """Title, the check result, and the summary's first sentence (the table under it shows the rest)."""
+def panel_header(title: str | None, panel: dashboard.Panel, sub: str = "", whole: bool = False) -> None:
+    """A Data checks section: its title, what the second query confirmed, and the summary's lead."""
     if title:
         st.subheader(title)
     status = panel.verification.status if panel.verification else None
-    lead = re.split(r"(?<=\.)\s+(?=[A-Z])", panel.summary.strip(), maxsplit=1)[0]
+    lead = panel.summary.strip() if whole else re.split(r"(?<=\.)\s+(?=[A-Z])", panel.summary.strip(), maxsplit=1)[0]
     lead = lead.replace("The master data audit found", "These checks found")
+    badge = pill("verified", "✓ Count checked") if status == "verified" else verify_pill(status)
     st.markdown(f"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-6px 0 8px'>"
-                f"{verify_pill(status)}<span class='meta'>{esc(sub)}</span></div>"
+                f"{badge}<span class='meta'>{esc(sub)}</span></div>"
                 f"<div class='answer' style='margin-top:0'>{answer_html(lead)}</div>", unsafe_allow_html=True)
 
 
@@ -598,7 +606,7 @@ with tab["Data checks"]:
     panels = load_overview(tuple(view), CODE_VERSION)
     audit = panels["master_data_audit"]
     st.subheader("Nine checks on the product data")
-    panel_header(None, audit, "each one enforces a written rule")
+    panel_header(None, audit, "a second query recounted the issues · each check enforces a written rule", whole=True)
     if not audit.df.empty:
         show_table(audit.df)
 
@@ -693,9 +701,13 @@ with tab["How it works"]:
       <div><i>1</i><b>Sort it</b><span>numbers, a policy, or both</span></div>
       <div><i>2</i><b>Write the SQL</b><span>a saved query, or the AI</span></div>
       <div><i>3</i><b>Run it safely</b><span>read-only, your stores only</span></div>
-      <div><i>4</i><b>Check it</b><span>a second query must agree</span></div>
+      <div><i>4 · the step most tools skip</i><b>Check it</b><span>a second query must agree</span></div>
     </div><div class='section-sub' style='margin-top:4px'>Policy questions skip the SQL: the right section is found
     and cited.</div>""", unsafe_allow_html=True)
+    st.markdown(f"<div class='section-sub'>Why check twice: in my <a href='{YARDSTICK_URL}' target='_blank' "
+                "rel='noopener'>Yardstick</a> study, 93 of 104 wrong AI-written queries ran without any error. "
+                f"Built with LangGraph and LangChain; typed questions go to {PRIMARY_MODEL.split('/')[-1]} on Groq.</div>",
+                unsafe_allow_html=True)
 
     st.divider()
     st.subheader("Try to break it")
