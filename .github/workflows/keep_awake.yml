@@ -33,7 +33,7 @@ jobs:
 
           from playwright.sync_api import sync_playwright
 
-          URL, READY = os.environ["APP_URL"], "Ask your stores anything"
+          URL, READY = os.environ["APP_URL"], "Ask a grocery chain"
 
           def app_is_up(page):
               for frame in page.frames:
