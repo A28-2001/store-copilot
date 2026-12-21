@@ -14,3 +14,7 @@ data/.*.tmp
 .env
 .streamlit/secrets.toml
 .claude/
+
+# Left behind while Excel or LibreOffice has a file open
+~$*
+.~lock.*
