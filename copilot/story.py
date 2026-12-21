@@ -151,7 +151,7 @@ def build(f: Figures, plan: dict) -> str:
   <section class="band parallax alt">
     <div class="big" data-speed="0.4">02</div><div class="shape b2" data-speed="-0.3"></div>
     <div class="band-in reveal"><div class="kicker">Can you trust it?</div>
-      <h2>Every answer is checked a second way.</h2>
+      <h2>Nothing is labelled Verified unless a second query agrees.</h2>
       <p>A separate query recomputes the key figures. They must agree within 0.5%.</p>
       <button type="button" class="cta" data-goto="ask:Which prices fell under the margin floor?">See a real check →</button>
     </div>

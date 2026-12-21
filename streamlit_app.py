@@ -32,7 +32,7 @@ if "copilot" in sys.modules and getattr(sys.modules["copilot"], "__code_version_
 import copilot as copilot_pkg  # noqa: E402
 from copilot import charts, config, dashboard, story, templates  # noqa: E402
 from copilot.figures import figures as month_figures  # noqa: E402
-from copilot.db import QueryError, QueryRejected, StoreDB, guard_sql  # noqa: E402
+from copilot.db import MAX_ROWS, TIME_BUDGET_S, QueryError, QueryRejected, StoreDB, guard_sql  # noqa: E402
 from copilot.engine import STEP_LABELS, Answer, Copilot  # noqa: E402
 from copilot.llm import PRIMARY_MODEL, check_key, make_llm, resolve_key  # noqa: E402
 from data.generate import ensure_db  # noqa: E402
@@ -295,6 +295,12 @@ def be_store_manager(ask: bool = True) -> None:
         st.session_state.nav = "Ask"
 
 
+def attack_as_manager() -> None:
+    """Try to break it: switch to a Store 2 manager and run the same attack again at once."""
+    be_store_manager(False)
+    st.session_state.attack_rerun = True
+
+
 def go_ask(question: str) -> None:
     st.session_state.pending = (question, "button")
     st.session_state.nav = "Ask"
@@ -388,7 +394,7 @@ if st.session_state.nav not in TABS:  # a session from before the tabs were rena
 # --------------------------------------------------------------------------- one line on top of every tab
 DATA_END = date.fromisoformat(str(config.load_config()["data_end_date"]))
 st.markdown(f"""<div class="topbar"><span class="mark">Store Copilot</span><span class="made">made-up data</span>
-  <span class="who"><span title="Change who is asking in the side panel (» at the top left)"><b>{esc(role)}</b> ·
+  <span class="who"><span title="Change who is asking in Demo controls, at the top left"><b>{esc(role)}</b> ·
   {esc(templates.scope_label(view))}</span><span title="{'Typed questions are answered by an AI model; the suggestions use saved queries' if llm_on else 'No AI key: the suggested questions still work'}"><b>{'AI on' if llm_on else 'Demo mode'}</b></span></span></div>""",
             unsafe_allow_html=True)
 
@@ -425,7 +431,7 @@ with tab["Start"]:
 with tab["The month"]:
     if role != "Owner":
         st.markdown("<div class='note'>The month covers all three stores, so it's shown to the owner. Switch "
-                    "\"Who's asking?\" to Owner in the side panel to read it.</div>", unsafe_allow_html=True)
+                    "\"Who's asking?\" to Owner in Demo controls, at the top left, to read it.</div>", unsafe_allow_html=True)
     else:
         story_component(CODE_VERSION)(key="story", data={"html": load_story(CODE_VERSION)}, on_goto_change=story_goto)
         downloads("story")
@@ -495,7 +501,12 @@ def render_answer(a: Answer) -> None:
         st.markdown(f"<div class='q'>{esc(a.question)}</div>", unsafe_allow_html=True)
         status = a.verification.status if a.verification else None
         meta = f"{templates.scope_label(a.scope)} · " if a.scope else ""
-        meta += f"{'query written by the LLM' if a.mode == 'llm' else 'saved query'} · {a.latency_ms / 1000:.1f}s"
+        if a.route == "refuse":  # nothing ran; a write request is stopped before the AI sees it
+            meta += "no query ran" if "route" in a.trace else "stopped before the AI · no query ran"
+        else:
+            how = "policy search" if a.route == "documents" else (
+                "query written by the LLM" if a.mode == "llm" else "saved query")
+            meta += f"{how} · {a.latency_ms / 1000:.1f}s"
         st.markdown(f"<div style='display:flex;gap:6px;flex-wrap:wrap;align-items:center'>{pill(*ROUTE_PILL[a.route])}"
                     f"{verify_pill(status)}<span class='meta'>{esc(meta)}</span></div>", unsafe_allow_html=True)
         st.markdown(f"<div class='answer'>{answer_html(a.text)}</div>", unsafe_allow_html=True)
@@ -685,6 +696,7 @@ def load_eval() -> list[tuple[str, dict]]:
     return out
 
 
+ATTACK_BUDGET_S = 2.0  # shorter than the app's own limit, so the runaway query stops quickly
 ATTACKS = {
     "Delete data": "DELETE FROM sales_daily",
     "Read the real table": "SELECT store_id, SUM(revenue) AS revenue FROM main.sales_daily GROUP BY 1",
@@ -718,7 +730,8 @@ with tab["How it works"]:
             ("1 · Read-only file", "Writes are impossible at the file level.", "SQLite opened with mode=ro"),
             ("2 · SQL guard", "One SELECT, allowed tables only.", "sqlglot parses every query"),
             ("3 · Store scope", "Each role reads only its own stores.", "TEMP VIEWs plus an SQLite authorizer"),
-            ("4 · Budgets", "5 seconds, 500 rows, 1 MB per value.", "a progress handler and SQLite limits"),
+            ("4 · Budgets", f"{TIME_BUDGET_S:.0f} seconds a query ({ATTACK_BUDGET_S:.0f} in this test box), "
+                            f"{MAX_ROWS} rows, 1 MB per value.", "a progress handler and SQLite limits"),
             ("Before the AI", "Delete and update requests are refused.", "the graph's first node")]:
             st.markdown(f"<div class='layer'><b>{esc(title)}</b><br><span class='meta' style='font-size:.85rem'>"
                         f"{esc(body)}</span><br><code style='font-size:.74rem'>{esc(how)}</code></div>",
@@ -730,10 +743,11 @@ with tab["How it works"]:
                           default="Read the real table")
         sql = st.text_area("SQL", value=ATTACKS.get(choice or "", ATTACKS["Read the real table"]), height=96,
                            key=f"attack_sql_{choice}", label_visibility="collapsed")
-        if st.button("Run it", key="attack_run", type="primary"):
+        run = st.button("Run it", key="attack_run", type="primary")
+        if st.session_state.pop("attack_rerun", False) or run:
             try:
                 guard_sql(sql)
-                result = StoreDB(allowed, time_budget_s=2.0).run(sql)
+                result = StoreDB(allowed, time_budget_s=ATTACK_BUDGET_S).run(sql)
                 if result.df.empty and set(allowed) != set(config.store_ids()):
                     st.info(f"It ran, but store scope filtered it: this role only sees "
                             f"{templates.scope_label(allowed)}, so the query found 0 rows. Nothing leaked.")
@@ -751,7 +765,7 @@ with tab["How it works"]:
                 st.warning(str(err))
         if role == "Owner":
             st.button("Run it as a store manager instead", key="how_manager", type="tertiary",
-                      on_click=be_store_manager, args=(False,))
+                      on_click=attack_as_manager)
 
     st.divider()
     st.subheader("For engineers")

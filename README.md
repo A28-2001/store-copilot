@@ -6,12 +6,12 @@
 
 ![Start: one real answer printed like a receipt, with the second query's total under it and a Verified stamp](docs_assets/start.png)
 
-<sub>All data is synthetic. An application project modelled on a multi-store clean-label grocer; not affiliated with any company. Policy documents are illustrative.</sub>
+<sub>All data is synthetic. A portfolio project modelled on a multi-store clean-label grocer; not affiliated with any company. Policy documents are illustrative.</sub>
 
 ## Why it matters
 
 - **It catches master data problems before they cost money:** prices keyed below cost, vendor cost increases nobody repriced, items set up without a cost, POS codes that don't map, and app prices that drifted from the POS.
-- **Every answer is checked before it's labelled Verified.** A second, independently written query recomputes its key figures and must agree. If it doesn't, the answer says so.
+- **Nothing is labelled Verified unless a second query agrees.** That query is written independently and recomputes the key figures. If it disagrees, the answer says so.
 - **Policy answers show their source.** SOPs and vendor agreements come back with the section cited and its text shown.
 - **It's safe to hand to store managers.** It can't change data, and each manager sees only their own store.
 
@@ -38,7 +38,7 @@
 4. Open **Data checks** for the 9-check master data audit.
 5. **The month** walks through one month in four chapters: scroll, and the chart changes with the text.
 6. In **How it works**, pick an attack under **Try to break it** and see which safety layer stops it.
-7. Open the side panel (» at the top left), switch to **Store manager** and ask "How did the flagship do?". It refuses: that store is outside your access.
+7. Open **Demo controls** at the top left, switch to **Store manager** and ask "How did the flagship do?". It refuses: that store is outside your access.
 8. At the end of **The month**, download the **planning model** and switch the scenario on its Summary tab to Downside.
 
 ![The month: one month told in four chapters, with parallax and a chart that changes as you scroll](docs_assets/story.png)
@@ -218,7 +218,7 @@ How to read this honestly. Every mode was run twice, and **the second runs are o
 
 ## Connecting real data
 
-The schema mirrors what a typical grocery POS can export: an item list (→ `sku_master`), per-store item codes (→ `sku_map`), daily item sales (→ `sales_daily`), inventory counts (→ `inventory_current`), shrink logs (→ `waste_daily`), and ticket counts (→ `transactions_daily`). A nightly job would load those CSVs into the same tables. Nothing above the database changes. The Master data tab is where a messy item list would surface first.
+The schema mirrors what a typical grocery POS can export: an item list (→ `sku_master`), per-store item codes (→ `sku_map`), daily item sales (→ `sales_daily`), inventory counts (→ `inventory_current`), shrink logs (→ `waste_daily`), and ticket counts (→ `transactions_daily`). A nightly job would load those CSVs into the same tables. Nothing above the database changes. The Data checks tab is where a messy item list would surface first.
 
 ## Run it locally
 
@@ -226,7 +226,7 @@ The schema mirrors what a typical grocery POS can export: an item list (→ `sku
 pip install -r requirements.txt && streamlit run streamlit_app.py
 ```
 
-The database builds itself on first run (a few seconds), and again whenever the generator or `config/stores.yaml` changes. It runs in **demo mode** with no key. With a key, the suggestion buttons still answer instantly from the verified question library, and typed questions go to the LLM. For **LLM mode**, get a free key at [console.groq.com](https://console.groq.com) and paste it into the side panel (AI settings), or put `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml`. The app checks the key before switching modes.
+The database builds itself on first run (a few seconds), and again whenever the generator or `config/stores.yaml` changes. It runs in **demo mode** with no key. With a key, the suggestion buttons still answer instantly from the verified question library, and typed questions go to the LLM. For **LLM mode**, get a free key at [console.groq.com](https://console.groq.com) and paste it under AI settings in Demo controls (top left), or put `GROQ_API_KEY = "..."` in `.streamlit/secrets.toml`. The app checks the key before switching modes.
 
 ```bash
 pytest                                  # 61 tests, no key needed (the LLM path uses a fake model)
